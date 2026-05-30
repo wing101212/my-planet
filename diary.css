@@ -1,0 +1,478 @@
+/* ==========================================================================
+ *  日记星 · diary.css (v500 - D1 流星许愿模式)
+ *  视觉气质：黑白纯净、克制、安静、长时间陪伴
+ * ========================================================================== */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #03040a;
+  color: #d4d8dc;
+  font-family: "Songti SC", "STSong", "Source Han Serif SC", "Georgia", serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.diary {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #03040a;
+  cursor: default; /* v500：不再"点哪都可以落星"，光标恢复默认 */
+}
+
+/* ==========================================================================
+ *  背景视频
+ * ========================================================================== */
+.ds-bg {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+  background: #03040a;
+}
+
+/* ----- 渐变蒙版：让下半部分线条自然沉到暗处，上半星空更突出 -----
+ * 上 35%：完全透明，星空原汁原味
+ * 35%~70%：从透明渐变到 60% 黑（自然过渡带）
+ * 70%~100%：渐变到 88% 黑（线条几乎被吞没，留一点点纹理透气）
+ */
+.ds-bg-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(3, 4, 10, 0.00) 0%,
+    rgba(3, 4, 10, 0.00) 35%,
+    rgba(3, 4, 10, 0.35) 55%,
+    rgba(3, 4, 10, 0.65) 75%,
+    rgba(3, 4, 10, 0.88) 100%
+  );
+}
+
+/* ==========================================================================
+ *  返回按钮
+ * ========================================================================== */
+.ds-back {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: rgba(200, 215, 235, 0.55);
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.2em;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(8, 10, 18, 0);
+  transition: color 0.6s ease, background 0.6s ease;
+  cursor: pointer;
+}
+.ds-back:hover {
+  color: rgba(230, 240, 255, 0.95);
+  background: rgba(8, 10, 18, 0.4);
+}
+@media (max-width: 720px) {
+  .ds-back span { display: none; }
+}
+
+/* ==========================================================================
+ *  自生星（暖金色，每接一颗流星就在星空区点亮一颗）
+ *  视觉：完全照搬流星头 .meteor::after 的配方 —— 6px 小光点 + 双层 box-shadow 暖色光晕
+ * ========================================================================== */
+.ds-stars {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+}
+
+/* 容器：38px 透明命中圈，让点击容易（实际看到的星只有中心 6px） */
+.ds-star {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  animation: ds-star-in 0.8s cubic-bezier(.2,.8,.2,1) both,
+             ds-star-twinkle var(--twinkle-dur, 4.2s) ease-in-out 0.8s infinite;
+}
+
+/* 真正的星本体：6px 圆形径向渐变 + 双层暖色 box-shadow（与流星头同配方） */
+.ds-star::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 255, 255, 1)   0%,
+    rgba(255, 240, 210, 0.9) 30%,
+    rgba(255, 220, 180, 0.4) 60%,
+    rgba(255, 200, 150, 0)   100%);
+  transform: translate(-50%, -50%);
+  filter: blur(0.8px);
+  box-shadow:
+    0 0 10px 2px rgba(255, 240, 210, 0.6),
+    0 0 22px 6px rgba(255, 220, 180, 0.25);
+}
+
+.ds-star:hover::after {
+  filter: blur(0.4px);
+  box-shadow:
+    0 0 16px 3px rgba(255, 240, 210, 0.95),
+    0 0 36px 10px rgba(255, 220, 180, 0.55);
+}
+
+@keyframes ds-star-in {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  60%  { opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* 烛光呼吸：透明度 + 轻微缩放（不动 box-shadow，避免重绘开销） */
+@keyframes ds-star-twinkle {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.85); }
+  50%      { opacity: 1.0;  transform: translate(-50%, -50%) scale(1.05); }
+}
+/* ==========================================================================
+ *  临时许愿星（接住流星瞬间凝结，写完关闭即淡出）
+ *  视觉：与流星头同配方，但偏冷白蓝（区分于自生星的暖金）
+ * ========================================================================== */
+.ds-temp-star-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+}
+
+.ds-temp-star {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: none;
+  animation: ds-temp-star-in 0.6s cubic-bezier(.2,.8,.2,1) both,
+             ds-temp-star-breath 3.6s ease-in-out 0.6s infinite;
+}
+.ds-temp-star::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 255, 255, 1)   0%,
+    rgba(230, 240, 255, 0.9) 30%,
+    rgba(190, 210, 255, 0.4) 60%,
+    rgba(170, 200, 255, 0)   100%);
+  transform: translate(-50%, -50%);
+  filter: blur(0.7px);
+  box-shadow:
+    0 0 12px 3px rgba(220, 235, 255, 0.7),
+    0 0 26px 8px rgba(180, 210, 255, 0.3);
+}
+
+@keyframes ds-temp-star-in {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  60%  { opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes ds-temp-star-breath {
+  0%, 100% { opacity: 0.75; transform: translate(-50%, -50%) scale(0.9); }
+  50%      { opacity: 1.0;  transform: translate(-50%, -50%) scale(1.05); }
+}
+
+/* 关闭写作框时：临时星淡出 + 缩小消失（约 0.9s） */
+.ds-temp-star.is-fading {
+  animation: ds-temp-star-out 0.9s ease-out forwards;
+}
+@keyframes ds-temp-star-out {
+  0%   { opacity: 1;   transform: translate(-50%, -50%) scale(1); }
+  60%  { opacity: 0.6; transform: translate(-50%, -50%) scale(1.5); }
+  100% { opacity: 0;   transform: translate(-50%, -50%) scale(0.4); }
+}
+
+/* ==========================================================================
+ *  流星（D1 许愿入口）—— 视觉对齐主页 .meteor 风格
+ *  暖色光晕 + 长尾迹 + GPU translate 丝滑运动
+ * ========================================================================== */
+.ds-meteors {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* 流星本体：用 transform 平移（GPU 加速，比 left/top 流畅得多） */
+.ds-meteor {
+  --tx: 0px;
+  --ty: 0px;
+  --angle: 30deg;
+  --duration: 4500ms;
+  position: absolute;
+  width: 0;
+  height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: ds-meteor-fly var(--duration) cubic-bezier(0.25, 0.7, 0.5, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* 尾迹：从中心向右拖出，rotate(--angle) 跟随飞行方向 */
+.ds-meteor::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 180px;
+  height: 1.5px;
+  background: linear-gradient(to left,
+    rgba(255, 248, 230, 0.95) 0%,
+    rgba(255, 230, 200, 0.55) 12%,
+    rgba(220, 220, 255, 0.25) 45%,
+    rgba(180, 200, 255, 0)    100%);
+  transform-origin: 100% 50%;
+  transform: translateY(-50%) rotate(var(--angle));
+  border-radius: 999px;
+  filter: blur(0.6px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* 流星头：径向渐变 + 双层 box-shadow 形成暖色光晕 */
+.ds-meteor::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 240, 210, 0.9) 30%,
+    rgba(255, 220, 180, 0.4) 60%,
+    rgba(255, 200, 150, 0)   100%);
+  transform: translate(-50%, -50%);
+  filter: blur(0.8px);
+  box-shadow:
+    0 0 10px 2px rgba(255, 240, 210, 0.6),
+    0 0 22px 6px rgba(255, 220, 180, 0.25);
+  pointer-events: none;
+}
+
+/* 把可点击的"判定圈"做大一点（流星头本身只有 6px，太难点中）：
+ * 用一个透明的圆形区域跟着流星头位置，给 hover/click 用 */
+.ds-meteor__hit {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.ds-meteor:hover::after {
+  filter: blur(0.4px);
+  box-shadow:
+    0 0 16px 3px rgba(255, 240, 210, 0.95),
+    0 0 36px 10px rgba(255, 220, 180, 0.55);
+}
+
+/* 飞行：translate + 淡入淡出（与主页 meteor-fly 完全一致的曲线） */
+@keyframes ds-meteor-fly {
+  0%   { transform: translate(0, 0);                 opacity: 0; }
+  15%  {                                             opacity: 0.9; }
+  60%  {                                             opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
+}
+
+/* 接住瞬间：暂停飞行，头部爆发性放大、尾迹快速渐隐 */
+.ds-meteor.is-caught {
+  animation-play-state: paused;
+}
+.ds-meteor.is-caught::before {
+  animation: ds-meteor-trail-fade 0.5s ease-out forwards;
+}
+.ds-meteor.is-caught::after {
+  animation: ds-meteor-head-burst 0.6s cubic-bezier(.2,.8,.2,1) forwards;
+}
+@keyframes ds-meteor-trail-fade {
+  to { opacity: 0; transform: translateY(-50%) rotate(var(--angle)) scaleX(0.4); }
+}
+@keyframes ds-meteor-head-burst {
+  0%   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  40%  { transform: translate(-50%, -50%) scale(3.5); opacity: 1;
+         box-shadow:
+           0 0 24px 6px rgba(255, 248, 230, 1),
+           0 0 60px 18px rgba(255, 220, 180, 0.85); }
+  100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+}
+
+/* ==========================================================================
+ *  整屏轻闪（流星划出未接住时）
+ * ========================================================================== */
+.ds-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0);
+  transition: background 0.18s ease;
+}
+.ds-flash.is-on {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+/* ==========================================================================
+ *  全屏写作模态框
+ * ========================================================================== */
+.ds-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+}
+.ds-modal.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.45s ease, visibility 0s linear 0s;
+}
+
+.ds-modal__mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 4, 10, 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+          backdrop-filter: blur(12px) saturate(1.15);
+  cursor: pointer;
+}
+
+.ds-modal__close {
+  position: absolute;
+  top: 26px;
+  left: 26px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+.ds-modal__close:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ds-modal__panel {
+  position: relative;
+  z-index: 1;
+  width: min(720px, 90vw);
+  max-height: 80vh;
+  padding: 56px 60px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.ds-modal__title {
+  font-family: "Songti SC", "STSong", "Source Han Serif SC", "Georgia", serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: rgba(240, 245, 255, 0.95);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  outline: none;
+  padding: 6px 2px 12px;
+  caret-color: rgba(255, 255, 255, 0.85);
+}
+.ds-modal__title::placeholder {
+  color: rgba(255, 255, 255, 0.32);
+  font-style: italic;
+}
+.ds-modal__title:focus {
+  border-bottom-color: rgba(255, 255, 255, 0.55);
+}
+
+.ds-modal__content {
+  font-family: "Songti SC", "STSong", "Source Han Serif SC", "Georgia", serif;
+  font-size: 1.02rem;
+  line-height: 1.95;
+  letter-spacing: 0.03em;
+  color: rgba(230, 235, 245, 0.92);
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: none;
+  flex: 1;
+  min-height: 240px;
+  padding: 6px 2px;
+  caret-color: rgba(255, 255, 255, 0.85);
+}
+.ds-modal__content::placeholder {
+  color: rgba(255, 255, 255, 0.28);
+  font-style: italic;
+}
+
+.ds-modal__hint {
+  align-self: flex-end;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+@media (max-width: 720px) {
+  .ds-modal__panel {
+    padding: 64px 28px 28px;
+    gap: 20px;
+  }
+  .ds-modal__title { font-size: 1.25rem; }
+  .ds-modal__content { font-size: 0.98rem; line-height: 1.85; min-height: 200px; }
+}

@@ -1,0 +1,10 @@
+# Vercel 部署时忽略这些（让上传更快）
+_trash/
+.codebuddy/
+.git/
+node_modules/
+*.log
+PROGRESS.md
+package.json
+package-lock.json
+server.js

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>共鸣星 · Resonance</title>
+  <link rel="stylesheet" href="resonance.css?v=200" />
+</head>
+<body class="rs-body">
+  <main class="rs-stage" id="rs-stage">
+
+    <!-- 粒子画布：所有粒子（球体 + 土星环 + 远景星）都画在这一张 canvas 上 -->
+    <canvas class="rs-canvas" id="rs-canvas"></canvas>
+
+    <!-- 标题（极轻量，左下角，淡入） -->
+    <div class="rs-title">
+      <div class="rs-title-en">Resonance</div>
+      <div class="rs-title-zh">共鸣星 · 心动便会发光</div>
+    </div>
+
+    <!-- 提示（首次进入显示，3 秒后自动淡出） -->
+    <div class="rs-hint" id="rs-hint">
+      <span>把鼠标移过来，按住不放感受心跳</span>
+    </div>
+
+    <!-- 召唤魔法按钮（点击后请求摄像头授权 → 切换到手势模式） -->
+    <div class="rs-summon" id="rs-summon">
+      <button class="rs-summon__btn" id="rs-summon-btn" type="button">
+        <span class="rs-summon__icon"></span>
+        <span class="rs-summon__text">召唤魔法</span>
+      </button>
+      <div class="rs-summon__sub">用手势挥动星尘 · 需要摄像头权限</div>
+    </div>
+
+    <!-- 加载状态（点击召唤后显示，模型就绪/失败时隐藏） -->
+    <div class="rs-loader" id="rs-loader" aria-hidden="true">
+      <div class="rs-loader__spinner"></div>
+      <div class="rs-loader__text">正在召唤魔法 · 请允许使用摄像头</div>
+    </div>
+
+    <!-- 错误兜底（拒绝授权 / 不支持时显示） -->
+    <div class="rs-fallback" id="rs-fallback" aria-hidden="true">
+      <div class="rs-fallback__msg" id="rs-fallback-msg">无法启动摄像头，但你依然可以用鼠标试玩 ✨</div>
+      <button class="rs-fallback__btn" id="rs-fallback-btn" type="button">用鼠标试玩</button>
+    </div>
+
+    <!-- 返回按钮 -->
+    <a class="rs-back" href="index.html" aria-label="返回星空">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+      <span>回到星空</span>
+    </a>
+
+  </main>
+  <script src="resonance-hands.js?v=2"></script>
+  <script>
+    // 强制每次刷新都带新时间戳，彻底绕过浏览器/预览面板的 JS 缓存
+    (function() {
+      var s = document.createElement('script');
+      s.src = 'resonance.js?nocache=' + Date.now();
+      document.body.appendChild(s);
+    })();
+  </script>
+  <script src="resonance-ui.js?v=1"></script>
+  <script src="bgm.js?v=2"></script>
+  <script src="bgm-resonance.js?v=10"></script>
+  <script>BGM.init({ src: 'assets/audio/bgm-resonance.mp3', volume: 0.85 });</script>
+</body>
+</html>

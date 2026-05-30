@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>玫瑰星 · Rose Planet</title>
+  <link rel="stylesheet" href="rose-planet.css?v=4" />
+  <script>
+    // 在 DOM 解析早期检测：从画廊星彩蛋跳过来的，就给 <html> 加上 .rp-wakeup 类
+    // 这样从第一帧起，就能用 CSS 让眼睑遮帘把画面盖住，避免"先看到画面再被盖住"的闪烁
+    (function () {
+      try {
+        if (sessionStorage.getItem('rose-planet:wakeup') === '1') {
+          document.documentElement.classList.add('rp-wakeup');
+          sessionStorage.removeItem('rose-planet:wakeup');
+        }
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+</head>
+<body>
+  <main class="rose-planet">
+
+    <!-- 0) "睁眼"动画遮帘：从画廊星彩蛋跳来时才显示
+         上眼睑 + 下眼睑 + 极短暂的睫毛轮廓阴影，慢慢向上下打开 -->
+    <div class="rp-eyelid rp-eyelid-top"></div>
+    <div class="rp-eyelid rp-eyelid-bottom"></div>
+
+    <!-- 1) 月表实拍背景（夜空 + 远处弯月 + 近景月表） -->
+    <div class="rp-bg"></div>
+    <!-- 1.5) 顶部夜空里再加一点细微星点，让画面更活 -->
+    <div class="rp-sky">
+      <div class="rp-twinkle"></div>
+    </div>
+    <!-- 1.6) 地平线暖色辉光（让玫瑰站立的地面有一点光） -->
+    <div class="rp-horizon-glow"></div>
+
+    <!-- 3) 玫瑰花田：所有已开出的玫瑰都被插入这里（由 JS 维护） -->
+    <div class="rp-flowers" id="flowers"></div>
+
+    <!-- 4) 漂浮气泡层：气泡在空中漂浮（由 JS 生成） -->
+    <div class="rp-bubbles" id="bubbles"></div>
+
+    <!-- 4.5) 小王子：坐在画面左下，仰头看着花田之上的星空与气泡 -->
+    <div class="rp-prince" data-quote="如果你驯养我，我们就互相需要了。">
+      <img src="assets/prince-watercolor-trim.png" alt="The Little Prince" draggable="false" />
+    </div>
+
+    <!-- 5) 台词浮现层：每次点击气泡，台词在中央慢慢浮现并淡出 -->
+    <div class="rp-quote" id="quote" aria-hidden="true"></div>
+
+    <!-- 6) 返回首页：左上角小箭头 -->
+    <a class="rp-back" href="index.html" aria-label="返回星空">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+      <span>回到星空</span>
+    </a>
+
+    <!-- 7) 标题（极轻量，左下角） -->
+    <div class="rp-title">
+      <div class="rp-title-en">Rose Planet</div>
+      <div class="rp-title-zh">玫瑰星 · 你为它浪费的时间，让它独一无二</div>
+    </div>
+
+  </main>
+
+  <script src="rose-planet.js"></script>
+  <script src="bgm.js?v=2"></script>
+  <script>BGM.init({ src: 'assets/audio/bgm-rose.mp3', volume: 0.45 });</script>
+</body>
+</html>

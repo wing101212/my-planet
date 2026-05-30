@@ -1,0 +1,434 @@
+/* ==========================================================================
+ *  画廊星 · gallery.css (v7 手电筒探索版)
+ *
+ *  设计纪律：
+ *    - 全黑背景，画作散布全屏，默认完全隐藏
+ *    - 中央两只白眼追鼠标
+ *    - 鼠标=手电筒：柔和白光晕跟随鼠标，鼠标慢→光圈大、鼠标快→光圈小
+ *    - 画进入光圈：渐显（停留 ≥ 1s 才完全清晰）；离开光圈：渐隐
+ *    - 点击画：进入锁定态，光圈消失，画 1.7× 放大、其它隐藏，眼珠盯着
+ * ========================================================================== */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #d4d8dc;
+  font-family: "Songti SC", "STSong", "Source Han Serif SC", "Georgia", serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+}
+
+.gallery {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+}
+
+/* ==========================================================================
+ *  关灯态（默认进入页面就是黑的）
+ *  - 画、手电筒、眼睛、返回按钮全部不可见 / 不可交互
+ *  - 只有"拉灯绳"亮着等你来拉
+ * ========================================================================== */
+.gallery.is-lights-off .g-scatter,
+.gallery.is-lights-off .g-flashlight,
+.gallery.is-lights-off .g-eyes,
+.gallery.is-lights-off .g-back {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.9s ease;
+}
+/* 开灯之后这些元素淡入 */
+.gallery .g-scatter,
+.gallery .g-flashlight,
+.gallery .g-eyes,
+.gallery .g-back {
+  transition: opacity 1.2s ease;
+}
+
+/* ==========================================================================
+ *  拉灯：极简白线 + 末端圆角方框（画面右上角）
+ *  
+ *  纯 CSS 渲染：
+ *    - 1px 纯白竖线从顶部垂下
+ *    - 线末端一个圆角小方框（描边白，内部透明）
+ *    - 整体绕容器顶端摆动 / 拉下 / 回弹
+ * ========================================================================== */
+.g-pull {
+  position: absolute;
+  top: 0;
+  /* 离右边界 14% 屏幕宽 */
+  right: 14%;
+  z-index: 60;
+  width: 22px;        /* 命中区，比白线宽，方便点击 */
+  height: 180px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  /* 从顶端摆动 */
+  transform-origin: 50% 0;
+  animation: g-pull-sway 5.0s ease-in-out infinite;
+}
+.g-pull.is-pulled {
+  animation: g-pull-yank 0.6s cubic-bezier(.2,.8,.2,1);
+}
+
+/* 1px 白色竖线：从顶部到方框上沿 */
+.g-pull__line {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: calc(100% - 22px); /* 给底部方框留 22px 空间 */
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+
+/* 末端圆角小方框：白色描边，内部透明 */
+.g-pull__box {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 14px;
+  height: 18px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 4px;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* 悬停：整体轻微变亮 + 方框有微弱光晕 */
+.g-pull:hover .g-pull__line {
+  background: rgba(255, 255, 255, 1);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.4);
+}
+.g-pull:hover .g-pull__box {
+  border-color: rgba(255, 255, 255, 1);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+}
+
+/* 等待状态的轻微摆动（极轻，像挂在那儿被气流吹动） */
+@keyframes g-pull-sway {
+  0%, 100% { transform: rotate(-0.8deg); }
+  50%      { transform: rotate(0.8deg); }
+}
+
+/* 被拉下：先下沉再回弹 */
+@keyframes g-pull-yank {
+  0%   { transform: translateY(0)    rotate(0deg); }
+  35%  { transform: translateY(34px) rotate(0deg); }
+  60%  { transform: translateY(-6px) rotate(-1deg); }
+  85%  { transform: translateY(2px)  rotate(0.5deg); }
+  100% { transform: translateY(0)    rotate(0deg); }
+}
+
+/* ==========================================================================
+ *  通电闪光（拉灯瞬间整屏暖白闪 180ms）
+ * ========================================================================== */
+.g-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%,
+    rgba(255, 240, 210, 0) 0%,
+    rgba(255, 240, 210, 0) 100%);
+  opacity: 0;
+}
+.g-flash.is-on {
+  animation: g-flash-pulse 0.42s ease-out;
+}
+@keyframes g-flash-pulse {
+  0%   {
+    opacity: 0;
+    background: radial-gradient(ellipse at 50% 0%,
+      rgba(255, 240, 210, 0) 0%,
+      rgba(255, 240, 210, 0) 100%);
+  }
+  20%  {
+    opacity: 1;
+    background: radial-gradient(ellipse at 50% 0%,
+      rgba(255, 240, 200, 0.85) 0%,
+      rgba(255, 220, 170, 0.45) 35%,
+      rgba(255, 210, 160, 0.18) 70%,
+      rgba(255, 210, 160, 0)    100%);
+  }
+  100% {
+    opacity: 0;
+    background: radial-gradient(ellipse at 50% 0%,
+      rgba(255, 240, 200, 0) 0%,
+      rgba(255, 210, 160, 0) 100%);
+  }
+}
+
+/* ==========================================================================
+ *  画作散布层（整屏铺开，画作默认隐藏）
+ * ========================================================================== */
+.g-scatter {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.g-art {
+  position: absolute;
+  /* JS 设置 --x / --y 为屏幕百分比定位（画的中心点） */
+  left: var(--x, 50%);
+  top:  var(--y, 50%);
+  /* 画的尺寸：在 9~13vw 之间随机（每张 JS 给定） */
+  width:  var(--size, 10vw);
+  height: var(--size, 10vw);
+  max-width: 160px;
+  max-height: 160px;
+  min-width: 80px;
+  min-height: 80px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 50%;
+  background: transparent;
+  /* 默认完全不可见 —— 由 JS 计算 --visible (0~1) 控制 */
+  opacity: var(--visible, 0);
+  transition:
+    opacity 0.15s linear,
+    filter  0.6s ease;
+  filter: brightness(0.85) saturate(0.95);
+}
+
+/* 漂浮内层（保留之前 6 套漂浮动画 + 径向遮罩羽化） */
+.g-art-floater {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  animation:
+    var(--float-name, g-float-a) var(--float-dur, 8s) ease-in-out var(--float-delay, 0s) infinite;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%,
+    rgba(0,0,0,1) 0%,
+    rgba(0,0,0,1) 55%,
+    rgba(0,0,0,0.7) 80%,
+    rgba(0,0,0,0)  100%);
+          mask-image: radial-gradient(circle at 50% 50%,
+    rgba(0,0,0,1) 0%,
+    rgba(0,0,0,1) 55%,
+    rgba(0,0,0,0.7) 80%,
+    rgba(0,0,0,0)  100%);
+}
+.g-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  border-radius: 50%;
+}
+
+@keyframes g-float-a {
+  0%, 100% { transform: translate(0, 0)        scale(1);    }
+  50%      { transform: translate(6px, -10px)  scale(1.04); }
+}
+@keyframes g-float-b {
+  0%, 100% { transform: translate(0, 0)        scale(1);    }
+  50%      { transform: translate(-8px, 6px)   scale(0.97); }
+}
+@keyframes g-float-c {
+  0%, 100% { transform: translate(0, 0)        scale(1);    }
+  33%      { transform: translate(5px, 8px)    scale(1.03); }
+  66%      { transform: translate(-6px, -4px)  scale(0.98); }
+}
+@keyframes g-float-d {
+  0%, 100% { transform: translate(0, 0)        scale(1);    }
+  50%      { transform: translate(10px, 4px)   scale(1.02); }
+}
+@keyframes g-float-e {
+  0%, 100% { transform: translate(0, 0)        scale(1);    }
+  50%      { transform: translate(-4px, -8px)  scale(1.05); }
+}
+@keyframes g-float-f {
+  0%, 100% { transform: translate(0, 0)        scale(1);    }
+  40%      { transform: translate(7px, 5px)    scale(0.96); }
+  70%      { transform: translate(-5px, 9px)   scale(1.03); }
+}
+
+/* hover：略亮 */
+.g-art:hover {
+  filter: brightness(1.05) saturate(1.05);
+}
+
+/* ==========================================================================
+ *  锁定态（点击某张画后）
+ * ========================================================================== */
+/* 锁定时整层有标记：其它画隐藏、被点的那张放大变亮 */
+.g-scatter.locked .g-art {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.g-scatter.locked .g-art.g-art-active {
+  opacity: 1 !important;
+  pointer-events: auto;
+  filter: brightness(1.45) saturate(1.2)
+          drop-shadow(0 0 32px rgba(255, 220, 170, 0.5));
+  z-index: 20;
+  transform: translate(-50%, -50%) scale(1.7);
+  transition:
+    opacity 0.5s ease,
+    filter  0.6s ease,
+    transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+/* 锁定时漂浮动画也停 */
+.g-scatter.locked .g-art-floater {
+  animation-play-state: paused;
+}
+
+/* ==========================================================================
+ *  手电筒光圈（跟随鼠标）
+ *
+ *  这个光圈是"画面上能看见的微弱白光晕"，是视觉提示。
+ *  画的"被照亮 / 隐形"逻辑由 JS 算每张画与鼠标的距离 → 写到 --visible，
+ *  不靠 mix-blend-mode，避免不同 GPU 兼容性问题。
+ * ========================================================================== */
+.g-flashlight {
+  position: fixed;
+  /* JS 写入 --x / --y / --r（半径 px） */
+  left: var(--x, 50%);
+  top:  var(--y, 50%);
+  width:  calc(var(--r, 150px) * 2);
+  height: calc(var(--r, 150px) * 2);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 25;
+  /* 柔和但更亮的白光晕：核心更亮 + 边缘有清晰过渡，更像真的"一束光" */
+  background: radial-gradient(circle at 50% 50%,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.18) 25%,
+    rgba(255, 250, 235, 0.10) 55%,
+    rgba(255, 250, 235, 0.04) 80%,
+    rgba(255, 255, 255, 0)    100%);
+  /* screen 混合让光在黑底上"亮起来"，对比更强 */
+  mix-blend-mode: screen;
+  /* 半径变化平滑 */
+  transition: width 0.35s ease, height 0.35s ease, opacity 0.5s ease;
+  opacity: 1;
+}
+/* 锁定态：光圈消失 */
+.g-flashlight.hidden {
+  opacity: 0;
+}
+
+/* ==========================================================================
+ *  中央眼睛
+ * ========================================================================== */
+.g-eyes {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 1.6vw;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.g-eye {
+  position: relative;
+  width: 14vw;
+  height: 14vw;
+  max-width: 200px;
+  max-height: 200px;
+  min-width: 110px;
+  min-height: 110px;
+  border-radius: 50%;
+  background: #ffffff;
+  overflow: hidden; /* 让眼皮被裁剪在眼球圆形里 */
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.05),
+    0 0 22px rgba(255, 255, 255, 0.08);
+}
+
+/* 眼皮：黑色矩形，默认在眼球上方（不可见），眨眼时下盖 → 回弹 */
+.g-lid {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: -100%;       /* 默认完全在眼球上方，看不见 */
+  height: 100%;
+  background: #000;
+  z-index: 2;       /* 盖在眼珠上 */
+  pointer-events: none;
+  border-radius: 0 0 60% 60% / 0 0 38% 38%; /* 下沿带弧度，更像眼皮 */
+}
+.g-eye.is-blinking .g-lid {
+  animation: g-blink 0.18s ease-in-out;
+}
+@keyframes g-blink {
+  /* 0 → 100%：眼皮从上方盖下覆盖整只眼 → 弹回去 */
+  0%   { top: -100%; }
+  50%  { top: 0%; }
+  100% { top: -100%; }
+}
+
+.g-pupil {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  height: 46%;
+  border-radius: 50%;
+  background: #000;
+  transform: translate(calc(-50% + var(--px, 0px)), calc(-50% + var(--py, 0px)));
+  transition: transform 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.g-eyes.locked .g-pupil {
+  transition: transform 0.55s cubic-bezier(0.25, 0.5, 0.25, 1);
+}
+
+/* ==========================================================================
+ *  返回按钮
+ * ========================================================================== */
+.g-back {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: rgba(200, 215, 235, 0.45);
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.2em;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(8, 10, 18, 0);
+  transition: color 0.6s ease, background 0.6s ease;
+  opacity: 0;
+  animation: g-fade-in 2.4s ease-out 0.8s forwards;
+}
+.g-back:hover {
+  color: rgba(230, 240, 255, 0.9);
+  background: rgba(8, 10, 18, 0.4);
+}
+@keyframes g-fade-in { to { opacity: 1; } }
+
+/* ==========================================================================
+ *  小屏适配
+ * ========================================================================== */
+@media (max-width: 720px) {
+  .g-eye  { width: 18vw; height: 18vw; }
+  .g-eyes { gap: 2.4vw; }
+  .g-back span { display: none; }
+}

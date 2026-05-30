@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>梦 · Dream</title>
+  <link rel="stylesheet" href="dream.css?v=13" />
+  <!-- MP4Box.js：解析 mp4 容器，提取编码数据喂给 WebCodecs VideoDecoder（已下载到本地 vendor 目录） -->
+  <script src="vendor/mp4box.all.min.js"></script>
+  <script>
+    // 进入梦境的"门票"——根据来源调整 loading 文案与底色
+    //   "rose-sand"：从玫瑰星沙化掉进来 → 不显示进度，文字改为"……你又来了"
+    //   "star"     ：从主星空梦星连点 3 次进来 → 文字改为"门没关好"
+    //   不存在     ：直接刷新或外链进来 → 默认"正在进入梦境"
+    (function () {
+      try {
+        var gw = sessionStorage.getItem('dream:gateway');
+        if (gw) {
+          document.documentElement.classList.add('dream-from-' + gw.replace('-', '_'));
+          sessionStorage.removeItem('dream:gateway');
+          // 把读到的值写到 dataset，供 dream.js 读
+          document.documentElement.dataset.dreamGateway = gw;
+        }
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+</head>
+<body class="dream-body">
+  <main class="dream">
+
+    <!-- 1) 入场全黑（5s 内缓缓淡出） -->
+    <div class="d-blackout"></div>
+
+    <!-- 1.2) 高频暴烈白闪层（Glitch 闪光弹） -->
+    <div class="d-strobe" id="d-strobe"></div>
+
+    <!-- 1.5) 加载状态层（解码 6 段视频，约 5~10 秒） -->
+    <div class="d-loading" id="d-loading">
+      <div class="d-loading-text" id="d-loading-text">正在进入梦境</div>
+      <div class="d-loading-progress" id="d-loading-progress">0%</div>
+    </div>
+
+    <!-- 2) 远处星点（极淡，几乎不动） -->
+    <div class="d-stars" id="d-stars"></div>
+
+    <!-- 2.5) 红黑线条编织背景层：神经/丝/血管，从四角向中心汇聚 -->
+    <svg class="d-veins" id="d-veins" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
+
+    <!-- 2.6) 凝视眼睛层：环绕视频窗周围的多个细线眼睛 -->
+    <div class="d-eyes" id="d-eyes" aria-hidden="true"></div>
+
+    <!-- 2.7) 线条女孩剪影（藏在边缘角落） -->
+    <svg class="d-figures" id="d-figures" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
+
+    <!-- 3) 中央 Canvas 渲染舞台（替代了原 video 矩阵） -->
+    <div class="d-stage" id="d-stage">
+      <canvas class="d-canvas" id="d-canvas" width="720" height="720"></canvas>
+    </div>
+
+    <!-- 4) 中央台词浮层 -->
+    <div class="d-quote" id="d-quote" aria-hidden="true"></div>
+
+    <!-- 5) 离开按钮（极小、极淡） -->
+    <a class="d-exit" href="index.html" aria-label="离开">
+      <span class="d-exit-cross">×</span>
+    </a>
+
+    <!-- 6) 自定义光标（小白点） -->
+    <div class="d-cursor" id="d-cursor"></div>
+
+  </main>
+  <script src="dream.js?v=31"></script>
+  <script src="bgm.js?v=2"></script>
+  <script>BGM.init({ src: 'assets/audio/bgm-dream.mp3', volume: 0.42 });</script>
+</body>
+</html>

@@ -1,0 +1,454 @@
+/* ==========================================================================
+ *  梦星 · dream.css
+ *
+ *  设计纪律：
+ *    - 纯黑底，无任何暖色
+ *    - 衬线字体 + 大量留白
+ *    - 所有动效极慢（4s+），ease 偏柔
+ *    - 无按钮（除了离开 × 默认 25% opacity）
+ * ========================================================================== */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #d4d8dc;
+  font-family: "Songti SC", "STSong", "Source Han Serif SC", "Georgia", serif;
+  /* 隐藏默认光标，改用自定义的 */
+  cursor: none;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dream {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+}
+
+/* ==========================================================================
+ *  入场全黑：5s 内极缓淡出（让视觉先沉静）
+ * ========================================================================== */
+.d-blackout {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 100;
+  pointer-events: none;
+  animation: d-blackout-fade 5s ease-out 0.6s forwards;
+}
+@keyframes d-blackout-fade {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* ==========================================================================
+ *  星点层（极淡、几乎不动）
+ * ========================================================================== */
+.d-stars {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.d-star {
+  position: absolute;
+  width: 1.5px;
+  height: 1.5px;
+  border-radius: 50%;
+  background: rgba(220, 230, 240, 0.5);
+  opacity: 0;
+  animation: d-star-breath var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes d-star-breath {
+  0%, 100% { opacity: 0.05; }
+  50%      { opacity: 0.45; }
+}
+
+/* ==========================================================================
+ *  视频舞台：中央 30vw 黑色羽化容器，呼吸缩放
+ *
+ *  原理：
+ *    .d-stage 用 mask-image 做羽化圆形遮罩（不是 border-radius，避免硬边）
+ *    内部两个 video 元素交替播放：A 播完 → B 1.5s 淡入 → A 淡出
+ *    整体 scale 0.96 ↔ 1.04，8s 一个周期（一吸一呼）
+ * ========================================================================== */
+.d-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 55vw;
+  /* 让容器是正方形（依据 vw） */
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+
+  /* 羽化圆形遮罩：中心实，边缘渐隐到完全透明 */
+  -webkit-mask-image: radial-gradient(circle at 50% 50%,
+    rgba(0,0,0,1) 0%,
+    rgba(0,0,0,1) 55%,
+    rgba(0,0,0,0.6) 75%,
+    rgba(0,0,0,0) 100%);
+  mask-image: radial-gradient(circle at 50% 50%,
+    rgba(0,0,0,1) 0%,
+    rgba(0,0,0,1) 55%,
+    rgba(0,0,0,0.6) 75%,
+    rgba(0,0,0,0) 100%);
+
+  /* 呼吸缩放：8s 一周期 */
+  animation: d-stage-breath 8s ease-in-out infinite;
+  pointer-events: none;
+  opacity: 0;
+  /* 入场延迟显现，等 blackout 已经开始淡出后 */
+  transition: opacity 4s ease-in 1s;
+}
+.d-stage.show { opacity: 1; }
+
+@keyframes d-stage-breath {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.96); }
+  50%      { transform: translate(-50%, -50%) scale(1.04); }
+}
+
+/* Canvas 渲染舞台：所有视频帧都画在这上面（WebCodecs 帧级精度引擎） */
+.d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* canvas 是正方形，stage 是正方形容器，自然贴合 */
+  object-fit: cover;
+  filter: brightness(0.92) contrast(1.06);
+  pointer-events: none;
+  display: block;
+}
+
+/* 加载状态层（解码 6 段视频时显示） */
+.d-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  transition: opacity 1.2s ease-out;
+}
+.d-loading.hidden {
+  opacity: 0;
+}
+.d-loading-text {
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  font-size: 0.95rem;
+  font-weight: 300;
+  letter-spacing: 0.5em;
+  color: rgba(220, 215, 200, 0.5);
+  margin-bottom: 1.5rem;
+  text-indent: 0.5em;
+}
+.d-loading-progress {
+  font-family: "Georgia", serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  color: rgba(180, 180, 180, 0.35);
+}
+
+/* ==========================================================================
+ *  台词层：屏幕正中浮现
+ * ========================================================================== */
+.d-quote {
+  position: absolute;
+  left: 50%;
+  top: 78%;
+  transform: translate(-50%, -50%) translateY(8px);
+  z-index: 30;
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+  font-weight: 300;
+  letter-spacing: 0.32em;
+  line-height: 1.85;
+  text-align: center;
+  color: rgba(220, 226, 232, 0.85);
+  text-shadow:
+    0 0 18px rgba(180, 195, 220, 0.20),
+    0 2px 12px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  transition:
+    opacity 4s cubic-bezier(0.25, 0.5, 0.25, 1),
+    transform 4s cubic-bezier(0.25, 0.5, 0.25, 1);
+}
+.d-quote.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) translateY(0);
+}
+.d-quote.fade {
+  opacity: 0;
+  transform: translate(-50%, -50%) translateY(-10px);
+}
+
+/* ==========================================================================
+ *  离开按钮（左上极小 ×）
+ * ========================================================================== */
+.d-exit {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  text-decoration: none;
+  /* 默认极淡 */
+  color: rgba(180, 195, 215, 0.25);
+  background: transparent;
+  font-size: 1.2rem;
+  font-weight: 200;
+  font-family: "Georgia", serif;
+  /* 自定义光标 hover 在 × 时让它略微清晰 */
+  cursor: none;
+  transition: color 1.2s ease;
+  opacity: 0;
+  animation: d-fade-in 3s ease-out 6s forwards;
+}
+.d-exit:hover {
+  color: rgba(220, 230, 245, 0.7);
+}
+.d-exit-cross {
+  display: block;
+  line-height: 1;
+  margin-top: -2px;
+}
+@keyframes d-fade-in { to { opacity: 1; } }
+
+/* ==========================================================================
+ *  自定义光标：小白点
+ * ========================================================================== */
+.d-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(220, 230, 245, 0.4);
+  pointer-events: none;
+  z-index: 200;
+  transform: translate(-50%, -50%);
+  transition:
+    width 0.6s ease,
+    height 0.6s ease,
+    opacity 0.6s ease,
+    background 0.6s ease;
+  opacity: 0;
+}
+.d-cursor.show { opacity: 1; }
+/* hover 在 × 上时光标变大、变亮 */
+.d-cursor.over-exit {
+  width: 16px;
+  height: 16px;
+  background: rgba(240, 245, 255, 0.7);
+}
+
+/* ==========================================================================
+ *  整页淡出（点 × 后触发）
+ * ========================================================================== */
+.dream.exiting {
+  animation: d-page-exit 1.6s ease-in forwards;
+}
+@keyframes d-page-exit {
+  to {
+    opacity: 0;
+    filter: brightness(0.4) blur(4px);
+  }
+}
+
+/* ==========================================================================
+ *  移动端
+ * ========================================================================== */
+@media (max-width: 720px) {
+  .d-stage { width: 90vw; }
+  .d-quote { top: 84%; font-size: 0.84rem; letter-spacing: 0.22em; }
+  /* 触屏不隐藏光标 */
+  html, body, .dream, .d-exit { cursor: default; }
+  .d-cursor { display: none; }
+}
+
+/* ==========================================================================
+ *  混乱增强（v15）：白闪 / glitch 抖动 / 梦呓字幕
+ * ========================================================================== */
+
+/* 高频暴烈白闪：覆盖全屏，触发 .flash 时极短促亮起 */
+.d-strobe {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: #fff;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.d-strobe.flash {
+  animation: d-strobe-flash 70ms steps(2, end) 1;
+}
+@keyframes d-strobe-flash {
+  0%   { opacity: 0; }
+  30%  { opacity: 0.3; }
+  60%  { opacity: 0.06; }
+  100% { opacity: 0; }
+}
+
+/* glitch 抖动：极轻微的呼吸式偏移（柔化版 v17） */
+.d-stage.d-glitch {
+  animation: d-stage-glitch 180ms ease-out 1;
+}
+@keyframes d-stage-glitch {
+  0%   { transform: translate(-50%, -50%) translate(0, 0)       scale(1.00) skewX(0deg); }
+  35%  { transform: translate(-50%, -50%) translate(-1.5px, 0) scale(1.002) skewX(-0.2deg); }
+  70%  { transform: translate(-50%, -50%) translate(1px, -0.5px) scale(0.999) skewX(0.15deg); }
+  100% { transform: translate(-50%, -50%) translate(0, 0)       scale(1.00) skewX(0deg); }
+}
+
+/* 梦呓字幕：随机角落浮现一闪
+ * 注：v18 起角落梦呓已停用，台词改为悬浮在 stage 上方并碎散，见 .d-floating-quote
+ */
+.d-whisper {
+  position: fixed;
+  z-index: 45;
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  font-size: clamp(0.7rem, 0.95vw, 0.95rem);
+  letter-spacing: 0.28em;
+  color: rgba(220, 215, 200, 0.55);
+  text-shadow:
+    0 0 6px rgba(200, 220, 235, 0.25),
+    0 0 18px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+  filter: blur(0.3px);
+  transition: opacity 0.45s ease-out;
+  /* 自带轻微抖动，配合脚本里的 transform 旋转 */
+  animation: d-whisper-jitter 0.18s steps(2, end) infinite;
+}
+.d-whisper.show {
+  opacity: 1;
+}
+@keyframes d-whisper-jitter {
+  0%   { translate: 0 0; }
+  50%  { translate: 1px -1px; }
+  100% { translate: -1px 1px; }
+}
+
+/* ==========================================================================
+ *  悬浮台词（v18）：随切片随机出现、悬浮在画面中央、字像沙一样飘散消失
+ * ========================================================================== */
+.d-floating-quote {
+  position: absolute;
+  /* 居中偏上，避开下方 stage 视频窗的遮挡 */
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+
+  font-family: "Songti SC", "STSong", "Source Han Serif SC", "Georgia", serif;
+  font-weight: 300;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  letter-spacing: 0.36em;
+  line-height: 1.85;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  /* 整体光晕 + 黑色阴影衬底，让字在亮画面上也清楚 */
+  text-shadow:
+    0 0 18px rgba(180, 200, 220, 0.22),
+    0 2px 16px rgba(0, 0, 0, 0.85);
+}
+
+/* 单字 span：默认略下偏 + 透明，进场时浮起 + 显现 */
+.d-fq-char {
+  display: inline-block;
+  color: rgba(228, 232, 240, 0.92);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.6s cubic-bezier(0.25, 0.5, 0.25, 1),
+    transform 0.6s cubic-bezier(0.25, 0.5, 0.25, 1);
+  will-change: opacity, transform, filter;
+}
+.d-floating-quote.show .d-fq-char {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 沙化：每个字向下飘散 + 模糊 + 字本身"掉碎"
+ * 关键：
+ *   - 缓动用 ease-in（cubic-bezier(0.55, 0.085, 0.68, 0.53)）模拟重力慢启
+ *   - 多层 text-shadow 向下错位 + 模糊：字本身在"瓦解"成沙粒残影
+ *   - 整体偏向下飘（dy 全为正），不是飞出去
+ */
+.d-floating-quote.break .d-fq-char {
+  transition: none;
+  animation: d-fq-sand 1.6s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+  animation-delay: var(--fq-delay, 0ms);
+}
+@keyframes d-fq-sand {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+    filter: blur(0px);
+    /* 字内部还未瓦解 */
+    text-shadow:
+      0 0 0 rgba(220, 220, 230, 0),
+      0 0 0 rgba(220, 220, 230, 0);
+  }
+  25% {
+    opacity: 0.95;
+    filter: blur(0.6px);
+    /* 字开始有"沙粒拖尾"——向下方多层错位 */
+    text-shadow:
+      0 2px 1px rgba(225, 225, 232, 0.25),
+      0 4px 3px rgba(225, 225, 232, 0.18),
+      0 6px 6px rgba(220, 220, 228, 0.10);
+  }
+  60% {
+    opacity: 0.55;
+    filter: blur(2px);
+    /* 沙粒拖尾被拉得更长、更虚，模拟向下漂落的颗粒 */
+    text-shadow:
+      0 6px 3px rgba(225, 225, 232, 0.20),
+      0 12px 8px rgba(220, 220, 228, 0.14),
+      0 22px 16px rgba(215, 220, 230, 0.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fq-dx, 0), var(--fq-dy, 60px)) rotate(var(--fq-rot, 0deg));
+    filter: blur(5px);
+    /* 完全瓦解：拖尾远远散开 */
+    text-shadow:
+      0 14px 6px rgba(220, 220, 230, 0.10),
+      0 28px 18px rgba(215, 220, 228, 0.06),
+      0 50px 36px rgba(210, 215, 225, 0.03);
+  }
+}
+
+/* 移动端：字号缩小，位置略上移 */
+@media (max-width: 720px) {
+  .d-floating-quote {
+    top: 32%;
+    font-size: 1.15rem;
+    letter-spacing: 0.24em;
+    /* 太长的句子允许换行 */
+    white-space: normal;
+    max-width: 86vw;
+    text-align: center;
+  }
+}

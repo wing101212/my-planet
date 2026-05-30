@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Universe</title>
+  <link rel="stylesheet" href="style.css?v=12" />
+
+
+
+</head>
+<body>
+  <main class="cover">
+    <!-- 视差容器：随鼠标轻微平移 -->
+    <div class="parallax">
+      <!-- 1) 底层：铺满全屏的"大星空" -->
+      <div class="starfield-bg"></div>
+
+      <!-- 2) 中央：旋转星云 + 静止月球 + 玫瑰玻璃罩 -->
+      <div class="planet-image">
+        <!-- 第 1 层（最底）：缓慢旋转的暖黄主星云 -->
+        <div class="planet-nebula"></div>
+        <!-- 第 1.5 层：跟着旋转的紫色光晕（偏左下） -->
+        <div class="planet-nebula-purple"></div>
+        <!-- 第 1.5 层：跟着旋转的蓝色光晕（偏右上） -->
+        <div class="planet-nebula-blue"></div>
+        <!-- 第 2 层：静止的月球（带玻璃罩+玫瑰） -->
+        <div class="planet-moon"></div>
+        <!-- 第 2.5 层：月球表面的伪自转明暗光影（让月球"动起来"） -->
+        <div class="planet-spin-shade"></div>
+        <!-- 第 2.6 层：月球表面的伪自转扫光（强化运动感） -->
+        <div class="planet-spin-glow"></div>
+        <!-- 第 3 层：hover 时仅在月球范围内变亮的局部增亮层 -->
+        <div class="planet-glow"></div>
+        <!-- 第 4 层：鼠标悬停热点（限定可悬停区域；点击进入玫瑰星） -->
+        <div class="planet-hover-zone" data-section="rose" data-label="玫瑰星 · 我的内心宇宙"></div>
+      </div>
+
+      <!-- 3) 动态生成的随机闪烁星点（由 JS 注入） -->
+      <div class="twinkle-stars"></div>
+
+      <!-- 4) 三层固定位置的强闪烁星点（保留少量做点缀） -->
+      <div class="starlayer starlayer-far"></div>
+      <div class="starlayer starlayer-mid"></div>
+      <div class="starlayer starlayer-near"></div>
+
+      <!-- 4 颗小星球（图源：手绘 4 球总图，已切割为 4 个透明 PNG） -->
+      <div class="mini-planets">
+        <!-- 左上：土星 → 梦星（噩梦入口，需连点 3 次才进得去） -->
+        <div class="mini-planet mini-1 dream-star" data-section="dream"   data-label="……门关上了吗">
+          <img src="assets/p-saturn.png?v=3"      alt="dream" />
+        </div>
+        <!-- 右上：木星 → 共鸣星（手势驱动星尘） -->
+        <div class="mini-planet mini-2" data-section="resonance" data-label="共鸣星 · 心动便会发光">
+          <img src="assets/p-jupiter.png?v=3"     alt="resonance" />
+        </div>
+        <!-- 左下：月球 + 小狐狸 → 画廊星（梵高 / 莫奈，夜画廊） -->
+        <div class="mini-planet mini-3" data-section="hobbies"  data-label="画廊星">
+          <img src="assets/p-moon-fox.png?v=3"    alt="moon with fox" />
+        </div>
+        <!-- 右下：小星球 + 树 + 小狐狸 -->
+        <div class="mini-planet mini-4" data-section="contact"  data-label="联系我">
+          <img src="assets/p-rose-planet.png?v=3" alt="planet with tree" />
+        </div>
+      </div>
+
+      <!-- 流星层 -->
+      <div class="meteor-layer"></div>
+    </div>
+  </main>
+
+  <script src="script.js?v=6"></script>
+  <script src="bgm.js?v=2"></script>
+  <script>BGM.init({ src: 'assets/audio/bgm-home.mp3', volume: 0.50 });</script>
+</body>
+</html>

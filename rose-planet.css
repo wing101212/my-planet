@@ -1,0 +1,856 @@
+/* ===== 玫瑰星 · Rose Planet ===== */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #f4ecd8;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  cursor: default;
+}
+
+.rose-planet {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+}
+
+/* ===== 1) 月表实拍背景层 =====
+   用真实月球地表照片，铺满整个画面。
+   再叠一层非常轻的暖色调，跟玫瑰/气泡的暖光协调。 */
+.rp-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: url("assets/moon-surface.jpg");
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+/* 暖色微调（不破坏原图，只是让冷灰偏一点点暖） */
+.rp-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 100%,
+      rgba(80, 40, 30, 0.18) 0%,
+      rgba(40, 20, 30, 0.05) 40%,
+      rgba(0, 0, 0, 0) 70%),
+    radial-gradient(ellipse 60% 50% at 50% 0%,
+      rgba(20, 10, 30, 0.25) 0%,
+      rgba(0, 0, 0, 0) 60%);
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+
+/* ===== 1.5) 夜空小星点（极轻量，叠在月表图之上） ===== */
+.rp-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.rp-twinkle { position: absolute; inset: 0; }
+.rp-twinkle .rp-ts {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  animation: rp-ts-blink var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes rp-ts-blink {
+  0%, 100% { opacity: 0;            transform: scale(0.6); }
+  50%      { opacity: var(--peak, 0.7); transform: scale(1); }
+}
+
+/* ===== 1.6) 地平线暖色辉光 =====
+   月表照片本身是冷灰，地平线处加一抹暖橘黄，
+   像太阳刚落、空气里还有暖意，玫瑰才合理 */
+.rp-horizon-glow {
+  position: absolute;
+  left: 0; right: 0;
+  bottom: 28vh;            /* 月表照片里地平线大约在画面 70% 高度 */
+  height: 28vh;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(ellipse 70% 100% at 50% 100%,
+    rgba(255, 180, 120, 0.22) 0%,
+    rgba(255, 150, 100, 0.10) 28%,
+    rgba(255, 120, 90, 0.04)  55%,
+    rgba(255, 120, 90, 0)     100%);
+  mix-blend-mode: screen;
+  filter: blur(6px);
+}
+
+/* ===== 3) 玫瑰花田 =====
+   月表照片中，地平线在画面约 70% 处，所以花田高度对应底部 35vh */
+.rp-flowers {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38vh;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.rp-rose {
+  position: absolute;
+  bottom: var(--bottom, 0);
+  left:   var(--left, 50%);
+  width:  var(--w, 90px);
+  height: auto;
+  /* 容器：只负责定位 + 缩放（不旋转，避免和生长动画冲突） */
+  transform: translate(-50%, 0) scale(var(--scale, 1));
+  transform-origin: 50% 100%;
+  pointer-events: auto;
+  cursor: pointer;
+  /* 生长动画：2.4s，分四阶段（埋种→冒头→生长→落定） */
+  animation: rp-rose-grow 2.4s cubic-bezier(.16, .84, .32, 1) both;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,0.7))
+          drop-shadow(0 0 10px rgba(255, 170, 120, 0.22));
+  will-change: transform, opacity;
+  user-select: none;
+}
+.rp-rose img {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  /* 旋转 + 摇摆都加在 img 上：基础倾斜 var(--tilt) + ±1.5° 摇摆 */
+  animation: rp-rose-sway var(--sway-dur, 7s) ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+
+/* 生长动画 —— 四阶段：
+   0%  埋种：缩 0、稍微下沉、透明
+   15% 冒头：极小但开始有形（用 Y scale 单独缩，模拟茎从地里钻出）
+   55% 抽枝：高度接近最终，但稍偏窄
+   80% 过冲：略微超过最终大小（1.05x），模拟生长惯性
+  100% 落定：稳定在用户的 --scale */
+@keyframes rp-rose-grow {
+  0%   { transform: translate(-50%, 8%)  scale(0);                            opacity: 0; }
+  15%  { transform: translate(-50%, 4%)  scale(0.06, 0.10);                   opacity: 0.4; }
+  55%  { transform: translate(-50%, 1%)  scale(calc(var(--scale, 1) * 0.85),
+                                               calc(var(--scale, 1) * 0.95)); opacity: 1; }
+  80%  { transform: translate(-50%, -1%) scale(calc(var(--scale, 1) * 1.06),
+                                               calc(var(--scale, 1) * 1.04)); opacity: 1; }
+  100% { transform: translate(-50%, 0)   scale(var(--scale, 1));              opacity: 1; }
+}
+/* 围绕"基础倾斜角 --tilt"做小幅摇摆 */
+@keyframes rp-rose-sway {
+  from { transform: rotate(calc(var(--tilt, 0deg) - 1.5deg)); }
+  to   { transform: rotate(calc(var(--tilt, 0deg) + 1.5deg)); }
+}
+
+.rp-rose::after {
+  content: attr(data-quote);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -8px);
+  white-space: nowrap;
+  max-width: 360px;
+  padding: 6px 14px;
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: #f4ecd8;
+  background: rgba(20, 14, 22, 0.78);
+  border: 1px solid rgba(255, 210, 160, 0.28);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none;
+}
+.rp-rose:hover { z-index: 50; }
+.rp-rose:hover::after {
+  opacity: 1;
+  transform: translate(-50%, -16px);
+}
+
+/* ===== 4) 漂浮气泡层（精致玻璃质感重做） ===== */
+.rp-bubbles {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;     /* 由子元素自己接收点击 */
+}
+
+/* 气泡外壳：负责漂浮位移 + 给一个非常微弱的冷调光晕（不抢戏） */
+.rp-bubble {
+  position: absolute;
+  width: var(--size, 46px);
+  height: var(--size, 46px);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: rp-bubble-float var(--float-dur, 9s) ease-in-out infinite alternate;
+  will-change: transform;
+  transition: filter 0.3s ease;
+  /* 冷调极淡光晕 */
+  filter:
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25))
+    drop-shadow(0 0 10px rgba(180, 200, 255, 0.18));
+}
+
+/* 气泡本体：真实肥皂泡
+   1) backdrop-filter 让背景虚化透过来（透明感）
+   2) ::before 是 conic-gradient 流动彩虹（薄膜干涉）
+   3) ::after 是月牙高光（顶部反射） */
+.rp-bubble-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    /* 一个小亮点（眼神光，左上） */
+    radial-gradient(circle at 30% 24%,
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(255, 255, 255, 0.0)  4%),
+    /* 球体本身：几乎全透 */
+    radial-gradient(circle at 50% 50%,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.02) 80%,
+      rgba(255, 255, 255, 0.10) 100%);
+  /* 玻璃锐边 */
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
+    inset 0 0 6px rgba(255, 255, 255, 0.10);
+  /* 真透明 */
+  backdrop-filter: blur(2px) saturate(1.15);
+  -webkit-backdrop-filter: blur(2px) saturate(1.15);
+  overflow: hidden;
+  animation: rp-bubble-pulse var(--pulse-dur, 4.2s) ease-in-out infinite alternate;
+}
+
+/* 流动彩虹层：conic-gradient 缓慢旋转 */
+.rp-bubble-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    conic-gradient(from var(--r-start, 0deg),
+      rgba(180, 220, 255, 0.55) 0deg,    /* 天蓝 */
+      rgba(200, 230, 255, 0.45) 60deg,   /* 冰白 */
+      rgba(160, 200, 240, 0.50) 120deg,  /* 雾蓝 */
+      rgba(190, 180, 240, 0.50) 180deg,  /* 淡紫 */
+      rgba(170, 220, 230, 0.50) 240deg,  /* 青蓝 */
+      rgba(210, 220, 255, 0.50) 300deg,  /* 银白 */
+      rgba(180, 220, 255, 0.55) 360deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%,
+    transparent 30%,
+    rgba(0,0,0,0.4) 60%,
+    rgba(0,0,0,1) 100%);
+  mask-image: radial-gradient(circle at 50% 50%,
+    transparent 30%,
+    rgba(0,0,0,0.4) 60%,
+    rgba(0,0,0,1) 100%);
+  filter: blur(1px) saturate(1.4);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  animation: rp-bubble-rainbow var(--rainbow-dur, 14s) linear infinite;
+}
+
+/* 月牙高光：顶部一道清亮反射 */
+.rp-bubble-body::after {
+  content: "";
+  position: absolute;
+  width: 56%;
+  height: 26%;
+  left: 22%;
+  top: 10%;
+  border-radius: 50%;
+  border-top: 1.4px solid rgba(255, 255, 255, 0.85);
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
+  transform: rotate(-22deg);
+  filter: blur(0.4px);
+  opacity: 0.9;
+}
+
+/* 鼠标悬停：放大 + 彩虹更亮 + 整体提亮 */
+.rp-bubble:hover {
+  filter:
+    drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3))
+    drop-shadow(0 0 18px rgba(220, 220, 255, 0.45))
+    brightness(1.12);
+}
+.rp-bubble:hover .rp-bubble-body {
+  transform: scale(1.12);
+  transition: transform 0.3s cubic-bezier(.2,.8,.25,1);
+}
+.rp-bubble:hover .rp-bubble-body::before {
+  opacity: 1;
+  filter: blur(0.6px) saturate(1.6);
+}
+
+/* 气泡破灭 */
+.rp-bubble.popping { pointer-events: none; }
+.rp-bubble.popping .rp-bubble-body {
+  animation: rp-bubble-pop 0.7s ease-out forwards !important;
+}
+@keyframes rp-bubble-pop {
+  0%   { transform: scale(1);   opacity: 1; filter: blur(0); }
+  35%  { transform: scale(1.5); opacity: 0.85; filter: blur(0.5px); }
+  100% { transform: scale(2.4); opacity: 0;   filter: blur(3px); }
+}
+
+/* 漂浮（轻微随机方向位移） */
+@keyframes rp-bubble-float {
+  from { transform: translate(0, 0); }
+  to   { transform: translate(var(--float-x, 12px), var(--float-y, -18px)); }
+}
+/* 呼吸（透明度微变） */
+@keyframes rp-bubble-pulse {
+  from { opacity: 0.92; }
+  to   { opacity: 1; }
+}
+/* 彩虹流动：conic 起始角缓慢旋转 */
+@keyframes rp-bubble-rainbow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ===== 5) 台词浮现层（逐字错落浮现） ===== */
+.rp-quote {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  max-width: 720px;
+  padding: 0 32px;
+  text-align: center;
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  font-size: clamp(1.2rem, 2vw, 1.7rem);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.85;
+  color: #f7ecd0;
+  text-shadow:
+    0 0 10px rgba(255, 220, 170, 0.4),
+    0 0 24px rgba(255, 200, 150, 0.2),
+    0 2px 12px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* 单个字：默认隐藏在下方，由 .visible 触发动画 */
+.rp-q-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(6px);
+  /* 默认不动，等容器拿到 .visible 才触发动画 */
+}
+.rp-quote.visible .rp-q-char {
+  /* 入场：上浮 + 显现 + 去模糊（每字独立 delay） */
+  animation:
+    rp-q-in  1.2s cubic-bezier(.16, .84, .32, 1) var(--in-delay,  0ms) forwards,
+    rp-q-out 0.9s ease-in                          var(--out-delay, 4500ms) forwards;
+}
+@keyframes rp-q-in {
+  0%   { opacity: 0;   transform: translateY(14px); filter: blur(6px); }
+  60%  { opacity: 1;   filter: blur(0); }
+  100% { opacity: 1;   transform: translateY(0);    filter: blur(0); }
+}
+@keyframes rp-q-out {
+  0%   { opacity: 1;   transform: translateY(0);    filter: blur(0); }
+  100% { opacity: 0;   transform: translateY(-10px); filter: blur(4px); }
+}
+
+/* ===== 6) 返回按钮（左上角） ===== */
+.rp-back {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 8px 10px;
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  font-size: 0.9rem;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  color: rgba(244, 236, 216, 0.78);
+  background: rgba(20, 14, 22, 0.5);
+  border: 1px solid rgba(255, 210, 160, 0.22);
+  border-radius: 999px;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: color 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+}
+.rp-back:hover {
+  color: #fff5dc;
+  border-color: rgba(255, 220, 170, 0.55);
+  background: rgba(40, 28, 36, 0.7);
+}
+
+/* ===== 7) 标题（右下角，极轻量，避开左下小王子） ===== */
+.rp-title {
+  position: absolute;
+  right: 32px;
+  bottom: 28px;
+  z-index: 10;
+  pointer-events: none;
+  text-align: right;
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  color: rgba(244, 236, 216, 0.6);
+  text-shadow: 0 0 12px rgba(0,0,0,0.8);
+}
+.rp-title-en {
+  font-size: 1.1rem;
+  font-style: italic;
+  letter-spacing: 0.18em;
+  color: rgba(255, 230, 200, 0.78);
+}
+.rp-title-zh {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  color: rgba(244, 236, 216, 0.5);
+}
+
+/* ===== 8) 小王子：坐在画面左下，仰望天空与花田 ===== */
+.rp-prince {
+  position: absolute;
+  /* 左下、贴近地面（画面下方约 6vh，避开返回按钮区域；左边给点空气） */
+  left: 6vw;
+  bottom: 4vh;
+  z-index: 8;
+  width: 180px;        /* 接近正方形的水彩小人，比玫瑰大一些作为主角 */
+  height: auto;
+  pointer-events: auto;
+  cursor: default;
+  user-select: none;
+  filter:
+    drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65))
+    drop-shadow(0 0 18px rgba(255, 200, 150, 0.18));
+  /* 极轻微的呼吸（坐着的小王子，不能动太多） */
+  animation: rp-prince-breathe 7s ease-in-out infinite alternate;
+  transition: filter 0.4s ease;
+}
+.rp-prince img {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+@keyframes rp-prince-breathe {
+  from { transform: translateY(0)    scale(1); }
+  to   { transform: translateY(-1.5px) scale(1.012); }
+}
+
+/* hover：浮现一句台词，气泡式 */
+.rp-prince::after {
+  content: attr(data-quote);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -8px);
+  white-space: nowrap;
+  padding: 8px 16px;
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  font-size: 0.92rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #f7ecd0;
+  background: rgba(20, 14, 22, 0.78);
+  border: 1px solid rgba(255, 210, 160, 0.32);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+}
+.rp-prince:hover {
+  filter:
+    drop-shadow(0 4px 12px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 22px rgba(255, 220, 180, 0.45))
+    brightness(1.08);
+}
+.rp-prince:hover::after {
+  opacity: 1;
+  transform: translate(-50%, -16px);
+}
+
+/* ===== 9) 宇宙反弹（连续点同朵玫瑰 3 次触发） ===== */
+
+/* 玫瑰凋零：向下倒伏 + 渐隐 + 萎缩 */
+.rp-rose.rp-wilt {
+  animation: rp-wilt 1.6s cubic-bezier(.55, .06, .68, .19) forwards !important;
+  pointer-events: none;
+}
+.rp-rose.rp-wilt img {
+  /* 暂停摇摆动画，避免和凋零冲突 */
+  animation-play-state: paused !important;
+}
+@keyframes rp-wilt {
+  0%   { transform: translate(-50%, 0)      scale(var(--scale, 1)) rotate(0deg);   opacity: 1; }
+  35%  { transform: translate(-50%, 4%)     scale(calc(var(--scale, 1) * 0.95)) rotate(15deg); opacity: 0.85; filter: saturate(0.7); }
+  100% { transform: translate(-50%, 30%)    scale(calc(var(--scale, 1) * 0.6))  rotate(85deg); opacity: 0;    filter: saturate(0) blur(2px); }
+}
+
+/* 气泡震动（破碎前的"颤抖"，0.6s 内左右抖动） */
+.rp-bubble.rp-shake .rp-bubble-body {
+  animation: rp-bubble-shake 0.12s linear infinite !important;
+}
+@keyframes rp-bubble-shake {
+  0%, 100% { transform: translate(0, 0); }
+  25%      { transform: translate(-2px, 1px); }
+  50%      { transform: translate(2px, -1px); }
+  75%      { transform: translate(-1px, -2px); }
+}
+
+/* 背景暗化（覆盖整个 .rose-planet） */
+.rose-planet.rp-darken::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;          /* 高于玫瑰、低于训诫词 */
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  animation: rp-darken-in 1.2s ease-out forwards;
+}
+@keyframes rp-darken-in {
+  from { opacity: 0; backdrop-filter: blur(0); }
+  to   { opacity: 1; backdrop-filter: blur(1.5px); }
+}
+/* 训诫词期间，台词文字本身要浮在暗化层之上（强制更高 z-index）+ 更大字号 + 更冷色调 */
+.rose-planet.rp-darken .rp-quote {
+  z-index: 7;
+  /* 横版居中：撑满画面横向，但留出左右边距 */
+  left: 50%;
+  top: 50%;                          /* 真正画面正中 */
+  transform: translate(-50%, -50%);
+  width: 92vw;
+  max-width: 1400px;
+  padding: 0 6vw;
+  text-align: center;
+  white-space: normal;               /* 允许 <br> 换行 */
+  /* 比普通台词大很多 */
+  font-size: clamp(2rem, 4.2vw, 3.6rem);
+  letter-spacing: 0.12em;
+  line-height: 1.85;                 /* 两行不挤 */
+  /* 整体偏银白冷调 */
+  color: #e8eeff;
+  font-weight: 300;
+}
+/* 训诫词的字：永不退场（覆盖默认的 rp-q-out 动画） */
+.rose-planet.rp-darken .rp-quote.visible .rp-q-char {
+  animation:
+    rp-q-in 1.4s cubic-bezier(.16, .84, .32, 1) var(--in-delay, 0ms) forwards !important;
+}
+/* 暗化期间，每个字带强烈的冷光震慑感 */
+.rose-planet.rp-darken .rp-q-char {
+  text-shadow:
+    0 0 18px rgba(200, 220, 255, 0.85),
+    0 0 40px rgba(160, 190, 255, 0.55),
+    0 0 72px rgba(140, 170, 240, 0.30),
+    0 2px 18px rgba(0, 0, 0, 0.95);
+}
+
+/* 训诫词出现后才浮起的"退出提示"（屏幕底部，淡入） */
+.rp-rebuke-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8vh;
+  transform: translateX(-50%);
+  z-index: 8;
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  font-size: clamp(0.9rem, 1.1vw, 1.05rem);
+  font-style: italic;
+  letter-spacing: 0.18em;
+  color: rgba(232, 238, 255, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  animation: rp-rebuke-hint-in 1.6s ease-out 0.2s forwards,
+             rp-rebuke-hint-blink 3s ease-in-out 2s infinite alternate;
+}
+@keyframes rp-rebuke-hint-in {
+  from { opacity: 0;   transform: translate(-50%, 8px); }
+  to   { opacity: 0.7; transform: translate(-50%, 0);   }
+}
+@keyframes rp-rebuke-hint-blink {
+  from { opacity: 0.4; }
+  to   { opacity: 0.9; }
+}
+
+/* ===== 移动端适配 ===== */
+@media (max-width: 720px) {
+  .rp-quote { font-size: 1.1rem; }
+  .rp-title-en { font-size: 0.9rem; }
+  .rp-title-zh { font-size: 0.72rem; }
+  .rp-back { font-size: 0.8rem; }
+  .rp-flowers { height: 32vh; }
+  .rp-horizon-glow { bottom: 22vh; height: 22vh; }
+  .rp-prince { width: 120px; left: 4vw; bottom: 3vh; }
+  .rp-prince::after { font-size: 0.8rem; padding: 6px 12px; }
+}
+
+
+
+/* ==================================================================
+ *  从画廊星彩蛋跳来时的"睁眼"过场
+ *
+ *  原理：
+ *    .rp-eyelid-top    顶部纯黑遮帘（占满屏幕高度的 50% + 20px 缓冲）
+ *    .rp-eyelid-bottom 底部纯黑遮帘
+ *    默认它们 transform 是 translateY(0) —— 平贴覆盖
+ *    .rp-wakeup 类启动后：
+ *      - 顶帘上滑 -100%（移出屏幕）
+ *      - 底帘下滑 +100%
+ *      - 整页配合：blur 6px → 0、scale 1.04 → 1（"瞳孔聚焦"）
+ *      - 总时长 2.6s，cubic 偏向"先慢后快收束"
+ *
+ *  默认（无 .rp-wakeup）：眼睑 hidden，不影响正常进入玫瑰星
+ * ================================================================== */
+.rp-eyelid {
+  position: fixed;
+  left: 0;
+  width: 100vw;
+  height: calc(50vh + 20px);
+  background: #000;
+  z-index: 9000;
+  pointer-events: none;
+  display: none; /* 默认不显示，避免覆盖普通进入的玫瑰星页 */
+  will-change: transform;
+}
+.rp-eyelid-top    { top: 0;    transform: translateY(0); }
+.rp-eyelid-bottom { bottom: 0; transform: translateY(0); }
+
+/* 启动条件：从画廊星彩蛋跳过来 */
+html.rp-wakeup .rp-eyelid {
+  display: block;
+}
+html.rp-wakeup body {
+  /* 整页"瞳孔聚焦"动画：从轻微模糊放大 → 清晰原大小 */
+  animation: rp-wakeup-focus 2.6s cubic-bezier(0.4, 0.0, 0.2, 1) 0.15s forwards;
+}
+html.rp-wakeup .rp-eyelid-top {
+  animation: rp-wakeup-top 2.6s cubic-bezier(0.4, 0.0, 0.2, 1) 0.15s forwards;
+}
+html.rp-wakeup .rp-eyelid-bottom {
+  animation: rp-wakeup-bottom 2.6s cubic-bezier(0.4, 0.0, 0.2, 1) 0.15s forwards;
+}
+
+/* 睁眼前 80% 的时间是缓慢拉开（眼睛刚开始有反应、感受到光），
+   后 20% 快速收束（瞬间看清），符合"睡眼惺忪到看清世界"的真实感受 */
+@keyframes rp-wakeup-top {
+  0%    { transform: translateY(0); }
+  35%   { transform: translateY(-8%); }      /* 极慢起步 */
+  70%   { transform: translateY(-40%); }     /* 半开 */
+  100%  { transform: translateY(-101%); }    /* 全开 */
+}
+@keyframes rp-wakeup-bottom {
+  0%    { transform: translateY(0); }
+  35%   { transform: translateY(8%); }
+  70%   { transform: translateY(40%); }
+  100%  { transform: translateY(101%); }
+}
+@keyframes rp-wakeup-focus {
+  0%    { filter: blur(8px) brightness(0.7); transform: scale(1.05); }
+  35%   { filter: blur(6px) brightness(0.85); transform: scale(1.04); }
+  70%   { filter: blur(2px) brightness(0.95); transform: scale(1.015); }
+  100%  { filter: blur(0)   brightness(1.0);  transform: scale(1.0); }
+}
+
+/* ==========================================================================
+ *  C 路·梦境召唤（v1）
+ *  ——— 在玫瑰星停留太久 + 触动太多气泡之后，画面会被慢慢"召唤"，
+ *      用户再点击一下就会沙化掉进梦星
+ * ========================================================================== */
+
+/* —— 召唤期：整页四角出现极淡的暗角脉动（像有什么东西在边缘看着你） —— */
+.rose-planet.rp-summoning::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8000;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 50%,
+      rgba(0, 0, 0, 0) 55%,
+      rgba(2, 4, 12, 0.35) 80%,
+      rgba(2, 4, 12, 0.65) 100%);
+  opacity: 0;
+  animation: rp-summon-vignette 4.6s ease-in-out infinite;
+}
+@keyframes rp-summon-vignette {
+  0%, 100% { opacity: 0.35; }
+  50%      { opacity: 0.85; }
+}
+
+/* —— 召唤期·光标变化：暗示用户"可以做点什么了" —— */
+.rose-planet.rp-summoning {
+  cursor: crosshair;
+}
+
+/* —— 右下角浮字"……四点钟  你来" —— */
+.rp-dream-lure {
+  position: fixed;
+  right: 6vw;
+  bottom: 6vh;
+  z-index: 9100;
+  font-family: "Songti SC", "STSong", "Source Han Serif SC", "Georgia", serif;
+  font-weight: 300;
+  font-size: clamp(0.95rem, 1.3vw, 1.2rem);
+  letter-spacing: 0.32em;
+  color: rgba(220, 215, 200, 0.0);
+  text-shadow:
+    0 0 14px rgba(180, 200, 220, 0.18),
+    0 2px 12px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  white-space: nowrap;
+  filter: blur(0.4px);
+  transition: color 1.2s ease, filter 1.2s ease;
+}
+.rp-dream-lure.show {
+  color: rgba(220, 215, 200, 0.62);
+}
+
+/* —— 召唤之星：指引玩家"该点哪里"——
+ *  画面上方一颗冷月白色的脉动之星，比普通星点大得多、节奏更慢
+ *  入场 1.5s 渐显；之后持续脉动，直到被沙化吃掉
+ *  鼠标 hover 时光晕变强，但本身不响应点击事件——
+ *  点击它会被全局 capture 监听器拦下，触发沙化（与点击屏幕其它位置等效）
+ */
+.rp-dream-star {
+  position: absolute;
+  /* 画面正上方居中（横向居中，纵向 18%） */
+  left: 50%;
+  top: 18%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(235, 240, 250, 0.95);
+  /* 多层光晕：内圈紧、外圈散，呼吸时有"星芒"感 */
+  box-shadow:
+    0 0 6px 1px rgba(220, 230, 245, 0.85),
+    0 0 14px 4px rgba(180, 200, 230, 0.55),
+    0 0 30px 10px rgba(150, 180, 220, 0.25);
+  z-index: 9050;
+  pointer-events: none;
+  /* 入场前不可见 */
+  opacity: 0;
+  /* 用 translate(-50%, -50%) 完成居中，scale 用于入场 */
+  transform: translate(-50%, -50%) scale(0.4);
+  transition:
+    opacity 1.5s ease-out,
+    transform 1.5s cubic-bezier(0.25, 0.5, 0.25, 1);
+}
+.rp-dream-star.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  /* 现身后开始脉动；--star-phase 由 JS 注入随机相位 */
+  animation: rp-dream-star-pulse 2.6s ease-in-out infinite;
+  animation-delay: var(--star-phase, 0s);
+}
+@keyframes rp-dream-star-pulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.92);
+    box-shadow:
+      0 0 6px 1px rgba(220, 230, 245, 0.65),
+      0 0 12px 3px rgba(180, 200, 230, 0.4),
+      0 0 24px 8px rgba(150, 180, 220, 0.18);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.18);
+    box-shadow:
+      0 0 10px 2px rgba(235, 245, 255, 1),
+      0 0 22px 6px rgba(190, 210, 240, 0.7),
+      0 0 44px 14px rgba(150, 180, 220, 0.35);
+  }
+}
+
+/* ==========================================================================
+ *  C 路·沙化期：整个 .rose-planet 缓慢下沉 + 模糊 + 变暗
+ *  叠加 .rp-sand-layer（300 个小亮点向下飘）增强"沙"感
+ * ========================================================================== */
+.rose-planet.rp-sand-out {
+  animation: rp-sand-out 2.6s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+  /* 沙化期间禁止任何交互 */
+  pointer-events: none !important;
+}
+@keyframes rp-sand-out {
+  0% {
+    filter: blur(0) brightness(1);
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  35% {
+    filter: blur(2px) brightness(0.78);
+    transform: translateY(28px) scale(0.998);
+    opacity: 0.92;
+  }
+  70% {
+    filter: blur(6px) brightness(0.5);
+    transform: translateY(80px) scale(0.99);
+    opacity: 0.6;
+  }
+  100% {
+    filter: blur(14px) brightness(0.18);
+    transform: translateY(180px) scale(0.97);
+    opacity: 0;
+  }
+}
+
+/* —— 沙粒颗粒层：300 个小白点向下飘散 —— */
+.rp-sand-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9200;
+  pointer-events: none;
+  /* 整体也淡出，避免颗粒最后还残留 */
+  animation: rp-sand-layer-fade 2.8s ease-in forwards;
+}
+@keyframes rp-sand-layer-fade {
+  0%, 70% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+.rp-sand-grain {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(235, 230, 215, 0.85);
+  box-shadow: 0 0 4px rgba(220, 215, 200, 0.6);
+  opacity: 0;
+  animation-name: rp-sand-grain-fall;
+  animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53);
+  animation-fill-mode: forwards;
+}
+@keyframes rp-sand-grain-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+    filter: blur(0);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  60% {
+    opacity: 0.75;
+    filter: blur(0.5px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sand-dx, 0), var(--sand-dy, 200px));
+    filter: blur(2px);
+  }
+}

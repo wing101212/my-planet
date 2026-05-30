@@ -1,0 +1,173 @@
+/* ===== 子页面通用样式 · subpage.css =====
+ * 用于 about / projects / hobbies / contact 4 个子页
+ * 设计取向：和玫瑰星同源（深色星空 + 暖金衬线字 + 圆角玻璃元素）
+ * 但不放置月表实拍图，让子页有自己的"待建设"留白感
+ * ============================================================ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #03040a;
+  color: #f4ecd8;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+}
+
+.subpage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  /* 与玫瑰星呼应的深空渐变 */
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 100%,
+      rgba(60, 40, 60, 0.3)  0%,
+      rgba(20, 12, 30, 0.1)  40%,
+      rgba(3, 4, 10, 0)      70%),
+    radial-gradient(ellipse 80% 60% at 50% 0%,
+      rgba(30, 25, 60, 0.4)  0%,
+      rgba(10, 8, 20, 0.2)   50%,
+      rgba(3, 4, 10, 1)      100%);
+}
+
+/* —— 星点层 —— */
+.sub-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 18%, rgba(255,250,230,0.85), transparent 60%),
+    radial-gradient(1px 1px at 28% 32%, rgba(230,220,255,0.7), transparent 60%),
+    radial-gradient(1.4px 1.4px at 64% 14%, rgba(255,240,210,0.9), transparent 60%),
+    radial-gradient(1px 1px at 86% 22%, rgba(220,230,255,0.7), transparent 60%),
+    radial-gradient(1.3px 1.3px at 78% 40%, rgba(255,235,200,0.8), transparent 60%),
+    radial-gradient(1px 1px at 8%  52%, rgba(255,250,230,0.6), transparent 60%),
+    radial-gradient(1.4px 1.4px at 42% 76%, rgba(255,235,200,0.7), transparent 60%),
+    radial-gradient(1px 1px at 58% 88%, rgba(220,230,255,0.7), transparent 60%);
+  animation: sub-twinkle 5s ease-in-out infinite alternate;
+}
+@keyframes sub-twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* —— 中央内容卡 —— */
+.sub-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 32px;
+  text-align: center;
+  z-index: 2;
+}
+
+.sub-icon {
+  font-size: 3rem;
+  line-height: 1;
+  margin-bottom: 24px;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 16px rgba(255, 210, 160, 0.35));
+  animation: sub-icon-float 5s ease-in-out infinite alternate;
+}
+@keyframes sub-icon-float {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-6px); }
+}
+
+.sub-title-en {
+  font-size: 0.95rem;
+  font-style: italic;
+  letter-spacing: 0.32em;
+  color: rgba(255, 230, 200, 0.7);
+  margin-bottom: 12px;
+}
+
+.sub-title {
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  color: #f7ecd0;
+  text-shadow:
+    0 0 16px rgba(255, 220, 170, 0.35),
+    0 0 36px rgba(255, 200, 150, 0.18);
+  margin-bottom: 28px;
+}
+
+.sub-tagline {
+  max-width: 580px;
+  font-size: 1.05rem;
+  font-style: italic;
+  line-height: 1.9;
+  color: rgba(244, 236, 216, 0.7);
+  margin-bottom: 60px;
+}
+
+.sub-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  font-size: 0.85rem;
+  font-style: italic;
+  letter-spacing: 0.12em;
+  color: rgba(244, 236, 216, 0.6);
+  background: rgba(20, 14, 22, 0.4);
+  border: 1px solid rgba(255, 210, 160, 0.22);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.sub-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 200, 150, 0.85);
+  box-shadow: 0 0 8px rgba(255, 200, 150, 0.7);
+  animation: sub-status-blink 1.6s ease-in-out infinite;
+}
+@keyframes sub-status-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+
+/* —— 返回按钮（左上角，沿用 rp-back 的视觉） —— */
+.sub-back {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 8px 10px;
+  font-family: "Songti SC", "STSong", "Georgia", serif;
+  font-size: 0.9rem;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  color: rgba(244, 236, 216, 0.78);
+  background: rgba(20, 14, 22, 0.5);
+  border: 1px solid rgba(255, 210, 160, 0.22);
+  border-radius: 999px;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: color 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+}
+.sub-back:hover {
+  color: #fff5dc;
+  border-color: rgba(255, 220, 170, 0.55);
+  background: rgba(40, 28, 36, 0.7);
+}
+
+/* 移动端 */
+@media (max-width: 720px) {
+  .sub-icon { font-size: 2.4rem; }
+  .sub-title-en { font-size: 0.8rem; letter-spacing: 0.24em; }
+  .sub-tagline { font-size: 0.92rem; margin-bottom: 40px; }
+  .sub-status { font-size: 0.78rem; }
+  .sub-back { font-size: 0.8rem; }
+}
